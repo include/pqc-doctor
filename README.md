@@ -123,7 +123,10 @@ The agent writes a fixed layout:
 
 ## Status and limits
 
-- `crypto-inventory.sh`: tested on macOS 27. Linux code paths: one smoke run in a container only.
+- `crypto-inventory.sh` was tested on:
+  - macOS 27
+  - MX Linux 23.6 (Debian 12 base), kernel 7.3.5-2-liquorix-amd64
+  - Omarchy (Arch-based), kernel 7.2.15-4-omarchy
 - `crypto-inventory.ps1`: syntax and key-detection logic tested in PowerShell 7. Not yet run on a real Windows machine.
 - `--deep` lists every file that holds a private key header. Some are test or sample keys. The agent judges each one.
 - On macOS, `--deep` may trigger a system prompt for access to Downloads, Desktop or Documents.
