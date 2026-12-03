@@ -10,13 +10,14 @@ Usage:
   powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1            # local facts only
   powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1 -Network   # + post-quantum TLS/SSH handshake test
   powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1 -Deep      # + search home folder for stray private keys (slower)
+  powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1 -Deep -AppData  # the deep search also covers AppData (app data; much slower)
   powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1 -NoRedact  # keep username/hostname/emails in the output
 Save output:  ... > inventory.txt
 
 Some checks (BitLocker method, Secure Boot, TPM, SMBv1) need an elevated prompt.
 Without it they print "needs admin". The section 1 update check contacts Windows Update.
 #>
-param([switch]$Network, [switch]$Deep, [switch]$NoRedact)
+param([switch]$Network, [switch]$Deep, [switch]$AppData, [switch]$NoRedact)
 
 $ErrorActionPreference = 'SilentlyContinue'
 
@@ -82,7 +83,7 @@ function CertLine($c) {
 $main = {
   Hdr 'META'
   "generated: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
-  "script: crypto-inventory.ps1 v1.1 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) powershell=$($PSVersionTable.PSVersion)"
+  "script: crypto-inventory.ps1 v1.2 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
 
   Hdr '1. OPERATING SYSTEM'
   $os = Get-CimInstance Win32_OperatingSystem
@@ -307,8 +308,11 @@ $main = {
 
   if ($Deep) {
     Hdr '12. DEEP SCAN: stray private key files in home (~\.ssh, library and test folders skipped)'
+    # AppData (Windows app data) is skipped unless -AppData is given: it is large and slow to search.
+    # 'Application Data' and 'Local Settings' are old links into AppData, so they are always skipped.
     $skipDirs = '\.ssh|AppData|Application Data|Local Settings|node_modules|\.git|\.cache|\.npm|\.cargo|\.rustup|\.nuget|\.vscode'
     $skipPath = '\\(node_modules|\.git|site-packages|\.venv|venv|\.cache|test|tests|testdata|fixtures)\\'
+    if ($AppData) { $skipDirs = $skipDirs -replace '\|AppData\|', '|'; '(-AppData: the search also covers AppData)' }
     $roots = @(Get-ChildItem $HOME -Directory -Force | Where-Object { $_.Name -notmatch "^($skipDirs)$" })
     @(Get-ChildItem $HOME -File -Force) + @($roots | ForEach-Object { Get-ChildItem $_.FullName -File -Recurse -Force }) |
       Where-Object { $_ -and $_.Length -lt 20KB -and $_.FullName -notmatch $skipPath } |

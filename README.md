@@ -31,7 +31,15 @@ pqc-doctor audits **your user account plus the machine's crypto settings**. It d
 - `~/.ssh` and its subfolders: keys, config, and other files that may hold secrets.
 - Known credential files, such as `~/.aws/credentials` and `~/.kube/config` (presence and permissions only).
 - With `--deep`: a search of your home folder for stray private keys, and for cloud access-key exports in Downloads, Desktop and Documents.
-- With `--deep --library` (macOS): the same search also covers `~/Library`, where apps keep their data.
+- App data folders, where apps keep their own files, depend on the OS:
+
+  | OS | App data folder | Searched by the deep search? |
+  |---|---|---|
+  | Linux | `~/.config`, `~/.local/share`, `~/.var/app`, `~/snap` | Yes, always |
+  | macOS | `~/Library` | Only with `--deep --library` |
+  | Windows | `AppData` | Only with `-Deep -AppData` |
+
+  The macOS and Windows folders are large, so they are off by default. `~/.cache` is never searched.
 
 **Not covered:**
 
@@ -76,6 +84,7 @@ On Windows (PowerShell 5.1 or 7+):
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1                  # local facts only
 powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1 -Network -Deep   # + PQ handshake test + key search
+powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1 -Deep -AppData    # the key search also covers AppData (much slower)
 ```
 
 Run it from an elevated (Administrator) prompt to also see the BitLocker method, Secure Boot, TPM and SMBv1. It stays read-only either way.
