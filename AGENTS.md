@@ -70,7 +70,7 @@ On an employer-managed machine, almost every fix goes to IT. Your job there is a
 
 Run the bundled read-only collector if it is present:
 
-- macOS/Linux: `bash crypto-inventory.sh` (add `--network` and/or `--deep` if allowed).
+- macOS/Linux: `bash crypto-inventory.sh` (add `--network` and/or `--deep` if allowed). On macOS, `--deep --library` also searches `~/Library`. It is much slower. Offer it only if the user wants app data covered. Run the script as the normal user, never with `sudo`.
 - Windows: `powershell -ExecutionPolicy Bypass -File .\crypto-inventory.ps1` (add `-Network` and/or `-Deep` if allowed). An elevated prompt shows more (BitLocker method, Secure Boot, TPM, SMBv1).
 
 Read the script first and confirm it is read-only. If it is missing, collect the same facts yourself with read-only commands.

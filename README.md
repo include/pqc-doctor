@@ -12,6 +12,41 @@ Get a sourced report, then fix issues one at a time with your OK.
 
 It follows the NSA advisory steps: **Inventory → Assess risk → Triage & fix.**
 
+## What it covers, and what it does not
+
+pqc-doctor audits **your user account plus the machine's crypto settings**. It does not scan the whole disk.
+
+**Covered, system-wide:**
+
+- OS version and pending updates.
+- Installed crypto tools and their versions (OpenSSH, OpenSSL, GnuTLS, GPG, Python, Node, Java).
+- SSH server config and host keys.
+- VPN software, VPN interfaces and VPN configs in the standard system folders.
+- Every listening network port, from any process.
+- System certificate trust (root stores and custom trust settings).
+- Disk encryption, firewall, Secure Boot and browser versions.
+
+**Covered, in your home folder:**
+
+- `~/.ssh` and its subfolders: keys, config, and other files that may hold secrets.
+- Known credential files, such as `~/.aws/credentials` and `~/.kube/config` (presence and permissions only).
+- With `--deep`: a search of your home folder for stray private keys, and for cloud access-key exports in Downloads, Desktop and Documents.
+- With `--deep --library` (macOS): the same search also covers `~/Library`, where apps keep their data.
+
+**Not covered:**
+
+| Not covered | Example |
+|---|---|
+| Other users' home folders | A second account on the same computer |
+| Most of the disk outside your home | Keys in `/opt`, `/srv`, `/var` or on another volume |
+| Files only root can read | Some configs under `/etc` |
+| External drives and network shares | The deep search stays on one filesystem |
+| Inside containers and virtual machines | Docker images, VM disks |
+| Secrets in files without a key header | A password in a `.env` file or in shell history |
+| Password manager and keychain contents | Only trust settings are checked, never stored secrets |
+
+**Run it as a normal user, not with `sudo`.** As root, the script may scan root's home folder and miss yours. It also gives a script and an AI agent more access than a read-only inventory needs. If one check needs admin rights, the agent asks you first and runs only that check.
+
 ## Safety
 
 - The inventory is **read-only**. The agent changes nothing until you approve each fix.
@@ -32,6 +67,7 @@ You can also run the collector on its own:
 ```sh
 bash crypto-inventory.sh                    # local facts only
 bash crypto-inventory.sh --network --deep   # + PQ handshake test + home-folder key search
+bash crypto-inventory.sh --deep --library   # macOS: the key search also covers ~/Library (much slower)
 bash crypto-inventory.sh > inventory.txt    # save output (git-ignored)
 ```
 

@@ -8,14 +8,15 @@
 #   bash crypto-inventory.sh              # local facts only, no network traffic
 #   bash crypto-inventory.sh --network    # also test whether this machine can do hybrid post-quantum TLS
 #   bash crypto-inventory.sh --deep       # also search your home folder for stray private key files (slower)
+#   bash crypto-inventory.sh --deep --library   # macOS: the deep search also covers ~/Library (app data; much slower)
 #   bash crypto-inventory.sh --no-redact  # keep your username/hostname/emails in the output
 # Save output:  bash crypto-inventory.sh > inventory.txt 2>&1
 set -u
-NETWORK=0; DEEP=0; REDACT=1
+NETWORK=0; DEEP=0; LIBRARY=0; REDACT=1
 for a in "$@"; do
   case "$a" in
-    --network) NETWORK=1 ;; --deep) DEEP=1 ;; --no-redact) REDACT=0 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    --network) NETWORK=1 ;; --deep) DEEP=1 ;; --library) LIBRARY=1 ;; --no-redact) REDACT=0 ;;
+    -h|--help) sed -n '2,/^# Save output/p' "$0"; exit 0 ;;
   esac
 done
 
@@ -67,7 +68,9 @@ key_info() {
 main() {
 hdr "META"
 echo "generated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-echo "script: crypto-inventory.sh v1.1 (read-only) network=$NETWORK deep=$DEEP"
+echo "script: crypto-inventory.sh v1.2 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
+# Not an error, but the result is rarely what the user wants: HOME may now be root's home, not theirs.
+[ "$(id -u)" = 0 ] && echo "WARNING: running as root. This script is made to run as a normal user. It is scanning HOME=$HOME."
 
 hdr "1. OPERATING SYSTEM"
 if [ "$OS" = Darwin ]; then
@@ -268,7 +271,9 @@ done
 
 if [ "$DEEP" = 1 ]; then
   hdr "12. DEEP SCAN: stray private key files in home (~/.ssh, library and test folders skipped)"
-  find "$HOME" -xdev \( -path "$HOME/Library" -o -path "$HOME/.ssh" -o -name .cache -o -name node_modules -o -name .git -o -name .Trash \
+  # ~/Library (macOS app data) is skipped unless --library is given: it is large and macOS may ask for access.
+  if [ "$LIBRARY" = 1 ]; then skip_lib="$HOME/.pqc-doctor-skip-nothing"; echo "(--library: ~/Library is included)"; else skip_lib="$HOME/Library"; fi
+  find "$HOME" -xdev \( -path "$skip_lib" -o -path "$HOME/.ssh" -o -name .cache -o -name node_modules -o -name .git -o -name .Trash \
       -o -name site-packages -o -name venv -o -name .venv -o -name test -o -name tests -o -name testdata -o -name fixtures -o -name examples -o -name grammars \) -prune \
       -o -type f -size -20k -print0 2>/dev/null \
     | xargs -0 grep -l -- '-----BEGIN .*PRIVATE KEY-----' 2>/dev/null \
