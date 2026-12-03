@@ -87,7 +87,7 @@ function Incomplete([string]$message) { $incompleteChecks.Add($message); "WARNIN
 $main = {
   Hdr 'META'
   "generated: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
-  "script: crypto-inventory.ps1 v1.3 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
+  "script: crypto-inventory.ps1 v0.1.0 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
 
   Hdr '1. OPERATING SYSTEM'
   $os = Get-CimInstance Win32_OperatingSystem

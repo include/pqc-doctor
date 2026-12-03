@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project are listed here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The version covers the whole repo: the prompt (`AGENTS.md`) and both collectors.
+Both collectors print it on their first line, so a saved inventory shows which version made it.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-03
+
+First public release.
+
+### Added
+
+- `AGENTS.md`: the agent prompt. It has safety rules, a writing style, a sources rule, a 6-step procedure (context, inventory, assess, report, fix, hand-off), a severity rubric, a fixed report layout and 52 checked references.
+- `crypto-inventory.sh`: a read-only collector for macOS and Linux. It covers 13 areas: OS, crypto libraries, SSH client and server, GPG, VPNs, listening services, certificates, platform, browsers and long-lived secrets.
+- `crypto-inventory.ps1`: a read-only collector for Windows (PowerShell 5.1 and 7+). It covers the same areas, plus Schannel, BitLocker, Secure Boot, TPM, RDP and SMBv1.
+- Opt-in flags:
+  - `--network` / `-Network`: one TLS handshake and one SSH handshake (no login) to test post-quantum key exchange.
+  - `--deep` / `-Deep`: search the home folder for stray private keys and access-key CSV files.
+  - `--library` (macOS): also search `~/Library`.
+  - `-AppData` (Windows): also search `AppData`.
+  - `--no-redact` / `-NoRedact`: show the real username and hostname.
+- Setup for many agents: `CLAUDE.md`, `.gemini/settings.json` and `.aider.conf.yml` all point to `AGENTS.md`.
+- `.claude/settings.json`: blocks Claude Code's file-reading tool on key and credential files.
+- A `RESULT` section at the end of each collector. It says `INCOMPLETE` and lists each check that could not run (for example, blocked by a sandbox or missing permission).
+- README sections: what the audit covers, what the AI model sees, supported agents, an optional sandbox for cautious users, and tested systems.
+- `docs/example-report.md`: an example report with invented findings.
+
+### Security
+
+- The collectors never print key or credential contents. They read only key headers, sizes, fingerprints and permissions.
+- Output hides the username, hostname and email addresses by default. Algorithm names such as `@openssh.com` stay visible.
+
+### Known limits
+
+- `crypto-inventory.ps1` has not run on a real Windows machine. It was tested in PowerShell 7 on Linux.
+- There is no CI.
+- Username redaction can also hide parts of plain words that contain the username.
+
+[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/include/pqc-doctor/releases/tag/v0.1.0

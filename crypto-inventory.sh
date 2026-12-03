@@ -73,7 +73,7 @@ incomplete() { INCOMPLETE="${INCOMPLETE}   - $1
 main() {
 hdr "META"
 echo "generated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-echo "script: crypto-inventory.sh v1.3 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
+echo "script: crypto-inventory.sh v0.1.0 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
 # Not an error, but the result is rarely what the user wants: HOME may now be root's home, not theirs.
 [ "$(id -u)" = 0 ] && echo "WARNING: running as root. This script is made to run as a normal user. It is scanning HOME=$HOME."
 

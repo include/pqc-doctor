@@ -163,6 +163,7 @@ See [`docs/example-report.md`](docs/example-report.md) for an example with inven
 | `.aider.conf.yml` | Tells Aider to read `AGENTS.md` |
 | `crypto-inventory.sh` | Read-only collector for macOS and Linux |
 | `crypto-inventory.ps1` | Read-only collector for Windows |
+| `CHANGELOG.md` | What changed in each version |
 
 ## Status and limits
 
