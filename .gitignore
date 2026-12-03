@@ -1,0 +1,4 @@
+# Inventory output can contain hostnames, key paths and fingerprints. Never commit it.
+inventory*.txt
+*.bak.*
+.DS_Store
