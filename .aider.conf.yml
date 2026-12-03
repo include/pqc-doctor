@@ -1,0 +1,2 @@
+# Aider does not auto-load AGENTS.md; this makes it read the prompt on start.
+read: AGENTS.md
