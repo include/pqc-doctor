@@ -119,6 +119,8 @@ The agent writes a fixed layout:
 5. **Limits:** what it did not check.
 6. **References:** every cited source, with links.
 
+See [`docs/example-report.md`](docs/example-report.md) for an example with invented findings. The layout is fixed. The wording varies by agent and model.
+
 ## Files
 
 | File | Purpose |
