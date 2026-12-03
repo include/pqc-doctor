@@ -65,10 +65,15 @@ key_info() {
   echo "$info"
 }
 
+# "Nothing found" and "could not look" must not look the same. Each blocked check is listed at the end.
+INCOMPLETE=""
+incomplete() { INCOMPLETE="${INCOMPLETE}   - $1
+"; echo "WARNING: $1. Results are INCOMPLETE."; }
+
 main() {
 hdr "META"
 echo "generated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-echo "script: crypto-inventory.sh v1.2 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
+echo "script: crypto-inventory.sh v1.3 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
 # Not an error, but the result is rarely what the user wants: HOME may now be root's home, not theirs.
 [ "$(id -u)" = 0 ] && echo "WARNING: running as root. This script is made to run as a normal user. It is scanning HOME=$HOME."
 
@@ -119,9 +124,11 @@ hdr "3. SSH — YOUR KEYS (metadata only, never key contents)"
 SSHD="$HOME/.ssh"
 if [ -d "$SSHD" ]; then
   echo "~/.ssh permissions: $(perm "$SSHD") (should be 700)"
-  n=0; nopass=0; loose=0; weak=0
+  ls -A "$SSHD" >/dev/null 2>&1 || incomplete "cannot read ~/.ssh (sandbox or permissions?)"
+  n=0; nopass=0; loose=0; weak=0; unread=0
   while IFS= read -r f; do
     case "$(basename "$f")" in known_hosts*|config|authorized_keys*|*.pub|environment|rc) continue;; esac
+    head -c 1 "$f" >/dev/null 2>&1 || { unread=$((unread+1)); continue; }
     head -c 200 "$f" 2>/dev/null | grep -q 'PRIVATE KEY' || continue
     p="$(perm "$f")"; st="$(key_status "$f")"; info="$(key_info "$f")"
     n=$((n+1))
@@ -130,6 +137,7 @@ if [ -d "$SSHD" ]; then
     case "$info" in *WEAK*) weak=$((weak+1));; esac
     echo "PRIVATE: ${f#"$SSHD"/} | perms=$p | $st | $info"
   done < <(find "$SSHD" -maxdepth 4 -type f -size -20k 2>/dev/null | sort)
+  [ "$unread" -gt 0 ] && incomplete "$unread files in ~/.ssh could not be read"
   echo "-- private keys in ~/.ssh and its subfolders: total=$n | no passphrase or not encrypted=$nopass | loose permissions (not 600/400)=$loose | weak (DSA or RSA<2048)=$weak"
   find "$SSHD" -maxdepth 4 -type f -name '*.pub' 2>/dev/null | sort | while IFS= read -r f; do echo "PUBLIC:  ${f#"$SSHD"/} | $(ssh-keygen -l -f "$f" 2>/dev/null)"; done
   echo "-- other files in ~/.ssh that may hold secrets (names and permissions only; contents never read):"
@@ -148,7 +156,10 @@ if [ -d "$SSHD" ]; then
 else
   echo "no ~/.ssh directory"
 fi
-if have ssh-add; then echo "-- keys loaded in ssh-agent:"; ssh-add -l 2>&1 | head -20; fi
+if have ssh-add; then
+  echo "-- keys loaded in ssh-agent:"; agent_out="$(ssh-add -l 2>&1)"; printf '%s\n' "$agent_out" | head -20
+  case "$agent_out" in *"not permitted"*) incomplete "cannot reach ssh-agent";; esac
+fi
 
 hdr "4. SSH SERVER (is this machine accepting SSH logins?)"
 if [ -r /etc/ssh/sshd_config ]; then
@@ -194,10 +205,11 @@ grep -rhiE '^\s*(ike|esp|proposals|esp_proposals)\s*=' /etc/ipsec.conf /etc/swan
 [ -d /etc/NetworkManager/system-connections ] && echo "-- NetworkManager VPN profiles: $(grep -l 'type=vpn\|type=wireguard' /etc/NetworkManager/system-connections/* 2>/dev/null | wc -l)"
 
 hdr "7. LISTENING NETWORK SERVICES (what accepts connections)"
-if have ss; then ss -tulpnH 2>/dev/null | awk '{print $1, $5, $7}' | sort -u | head -60
+listening="$(if have ss; then ss -tulpnH 2>/dev/null | awk '{print $1, $5, $7}' | sort -u | head -60
 elif have lsof; then lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $1, $9}' | sort -u | head -60
      lsof -nP -iUDP 2>/dev/null | awk 'NR>1{print "udp", $1, $9}' | sort -u | head -30
-else netstat -an 2>/dev/null | grep -i listen | head -60; fi
+else netstat -an 2>/dev/null | grep -i listen | head -60; fi)"
+if [ -n "$listening" ]; then printf '%s\n' "$listening"; else incomplete "no listening services could be listed (lsof/ss blocked?)"; fi
 echo "(entries bound to 0.0.0.0, [::] or * are reachable from the network; 127.0.0.1 is local-only)"
 if have openssl; then
   echo "-- TLS check of local listening TCP ports (what they negotiate):"
@@ -265,9 +277,14 @@ else
 fi
 
 hdr "11. LONG-LIVED SECRETS LYING AROUND (presence only, contents never read)"
+blocked_secrets=0
 for f in .aws/credentials .config/gcloud/credentials.db .azure/accessTokens.json .kube/config .docker/config.json .netrc .pgpass .git-credentials .npmrc .pypirc .config/gh/hosts.yml .vault-token; do
-  [ -f "$HOME/$f" ] && echo "   ~/$f exists | perms=$(perm "$HOME/$f")"
+  # The grep in the elif reads the error message from ls, not file names.
+  # shellcheck disable=SC2010
+  if [ -f "$HOME/$f" ]; then echo "   ~/$f exists | perms=$(perm "$HOME/$f")"
+  elif ls -d "$HOME/$f" 2>&1 | grep -q 'not permitted'; then echo "   ~/$f BLOCKED (cannot check)"; blocked_secrets=$((blocked_secrets+1)); fi
 done
+[ "$blocked_secrets" -gt 0 ] && incomplete "$blocked_secrets credential paths could not be checked"
 
 if [ "$DEEP" = 1 ]; then
   hdr "12. DEEP SCAN: stray private key files in home (~/.ssh, library and test folders skipped)"
@@ -290,13 +307,20 @@ if [ "$NETWORK" = 1 ]; then
   if have openssl; then
     out="$(echo | tmo 10 openssl s_client -connect pq.cloudflareresearch.com:443 -servername pq.cloudflareresearch.com -groups X25519MLKEM768 -brief 2>&1 </dev/null)"
     echo "$out" | grep -iE 'Protocol version|group|Temp Key|error|unknown' | head -5
+    case "$out" in *BIO_lookup*|*"nodename nor servname"*|*"Name or service not known"*|*"Temporary failure in name resolution"*|*"Network is unreachable"*|*"not permitted"*)
+      incomplete "the TLS network test could not reach the internet";; esac
     echo "(If you see X25519MLKEM768 above: this openssl can do post-quantum TLS. An 'unknown group' or 'cannot be set' error means it is too old.)"
   fi
   if have ssh; then
     echo "-- SSH key exchange negotiated with github.com (no login attempted):"
-    tmo 10 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -T git@github.com 2>&1 | grep -iE 'kex: algorithm|WARNING.*post-quantum' | head -3
+    ssh_out="$(tmo 10 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -T git@github.com 2>&1)"
+    printf '%s\n' "$ssh_out" | grep -iE 'kex: algorithm|WARNING.*post-quantum' | head -3
+    printf '%s' "$ssh_out" | grep -q 'kex: algorithm' || incomplete "the SSH network test could not reach github.com"
   fi
 fi
+hdr "RESULT"
+if [ -n "$INCOMPLETE" ]; then printf 'INCOMPLETE. These checks could not run, so "nothing found" there means "not checked":\n%s' "$INCOMPLETE"
+else echo "All checks ran."; fi
 hdr "END"
 }
 

@@ -80,10 +80,14 @@ function CertLine($c) {
   "$($c.PublicKey.Oid.FriendlyName) $bits | sig=$($c.SignatureAlgorithm.FriendlyName) | expires=$($c.NotAfter.ToString('yyyy-MM-dd'))"
 }
 
+# "Nothing found" and "could not look" must not look the same. Each blocked check is listed at the end.
+$incompleteChecks = New-Object System.Collections.Generic.List[string]
+function Incomplete([string]$message) { $incompleteChecks.Add($message); "WARNING: $message. Results are INCOMPLETE." }
+
 $main = {
   Hdr 'META'
   "generated: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
-  "script: crypto-inventory.ps1 v1.2 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
+  "script: crypto-inventory.ps1 v1.3 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
 
   Hdr '1. OPERATING SYSTEM'
   $os = Get-CimInstance Win32_OperatingSystem
@@ -145,7 +149,9 @@ $main = {
   $sshDir = Join-Path $HOME '.ssh'
   if (Test-Path $sshDir) {
     "~\.ssh access: $(OtherReaders $sshDir)"
-    $keyTotal = 0; $keyOpen = 0; $keyLoose = 0; $keyWeak = 0
+    $keyTotal = 0; $keyOpen = 0; $keyLoose = 0; $keyWeak = 0; $keyUnread = 0
+    $null = Get-ChildItem $sshDir -Force -Recurse -Depth 3 -ErrorAction SilentlyContinue -ErrorVariable sshErrors
+    if ($sshErrors) { Incomplete "$(@($sshErrors).Count) items in ~\.ssh could not be read" }
     Get-ChildItem $sshDir -File -Recurse -Depth 3 -Force | Where-Object {
       $_.Length -lt 20KB -and $_.Name -notmatch '^(known_hosts.*|config|authorized_keys.*|environment|rc)$|\.pub$'
     } | ForEach-Object {
@@ -156,10 +162,12 @@ $main = {
         if ($info -match 'DSA' -and $info -notmatch 'ECDSA') { $info += ' | WEAK: DSA' }
         elseif ($info -match '^(\d+) .*RSA' -and [int]$Matches[1] -lt 2048) { $info += ' | WEAK: RSA under 2048 bits' }
         $status = KeyStatus $_.FullName; $access = OtherReaders $_.FullName
+        if ($status -eq 'unreadable') { $keyUnread++ }
         $keyTotal++; if ($status -match 'NO PASSPHRASE|NOT encrypted') { $keyOpen++ }; if ($access -match 'LOOSE') { $keyLoose++ }; if ($info -match 'WEAK') { $keyWeak++ }
         "PRIVATE: $($_.FullName.Substring($sshDir.Length + 1)) | access=$access | $status | $info"
       }
     }
+    if ($keyUnread) { Incomplete "$keyUnread private key files in ~\.ssh could not be read" }
     "-- private keys in ~\.ssh and its subfolders: total=$keyTotal | no passphrase or not encrypted=$keyOpen | loose access=$keyLoose | weak (DSA or RSA<2048)=$keyWeak"
     '-- other files in ~\.ssh that may hold secrets (names and access only; contents never read):'
     Get-ChildItem $sshDir -File -Recurse -Depth 3 -Force | Where-Object { $_.Name -match '\.(csv|tar|tgz|gz|zip|ovpn|p12|pfx)$|history|credential|accesskey' } |
@@ -227,6 +235,7 @@ $main = {
   Hdr '7. LISTENING NETWORK SERVICES (what accepts connections)'
   $procNames = @{}; Get-Process | ForEach-Object { $procNames[$_.Id] = $_.ProcessName }
   $listen = Get-NetTCPConnection -State Listen | Sort-Object LocalAddress, LocalPort -Unique
+  if (-not $listen) { Incomplete 'no listening services could be listed (Get-NetTCPConnection blocked or unavailable?)' }
   $listen | Select-Object -First 60 | ForEach-Object { "tcp $($procNames[[int]$_.OwningProcess]) $($_.LocalAddress):$($_.LocalPort)" }
   Get-NetUDPEndpoint | Where-Object { $_.LocalAddress -in '0.0.0.0', '::' } | Sort-Object LocalPort -Unique | Select-Object -First 30 |
     ForEach-Object { "udp $($procNames[[int]$_.OwningProcess]) $($_.LocalAddress):$($_.LocalPort)" }
@@ -304,7 +313,14 @@ $main = {
   $secretFiles = @('.aws\credentials', '.azure\msal_token_cache.json', '.azure\accessTokens.json', '.kube\config', '.docker\config.json', '_netrc', '.netrc',
     '.pgpass', '.git-credentials', '.npmrc', '.pypirc', '.vault-token', '.config\gh\hosts.yml') | ForEach-Object { Join-Path $HOME $_ }
   $secretFiles += "$env:APPDATA\gcloud\credentials.db", "$env:APPDATA\GitHub CLI\hosts.yml", "$env:APPDATA\postgresql\pgpass.conf"
-  $secretFiles | Where-Object { Test-Path $_ } | ForEach-Object { "   $_ exists | access=$(OtherReaders $_)" }
+  $blockedSecrets = 0
+  foreach ($secretFile in $secretFiles) {
+    $itemErrors = $null
+    $item = Get-Item -LiteralPath $secretFile -Force -ErrorAction SilentlyContinue -ErrorVariable itemErrors
+    if ($item) { "   $secretFile exists | access=$(OtherReaders $secretFile)" }
+    elseif ($itemErrors -and $itemErrors[0].Exception -is [System.UnauthorizedAccessException]) { "   $secretFile BLOCKED (cannot check)"; $blockedSecrets++ }
+  }
+  if ($blockedSecrets) { Incomplete "$blockedSecrets credential paths could not be checked" }
 
   if ($Deep) {
     Hdr '12. DEEP SCAN: stray private key files in home (~\.ssh, library and test folders skipped)'
@@ -328,13 +344,21 @@ $main = {
     if (Have openssl) {
       $o = Run openssl 's_client -connect pq.cloudflareresearch.com:443 -servername pq.cloudflareresearch.com -groups X25519MLKEM768 -brief' 10
       $o -split "`r?`n" | Where-Object { $_ -match 'Protocol version|group|Temp Key|error|unknown' } | Select-Object -First 5
+      if ($o -match 'BIO_lookup|nodename nor servname|Name or service not known|No such host|Temporary failure in name resolution|Network is unreachable') { Incomplete 'the TLS network test could not reach the internet' }
       '(If you see X25519MLKEM768 above: this openssl can do post-quantum TLS. An "unknown group" or "cannot be set" error means it is too old.)'
     } else { 'openssl not installed: TLS test skipped (browsers and Schannel are covered in sections 2 and 10)' }
     if (Have ssh) {
       '-- SSH key exchange negotiated with github.com (no login attempted):'
-      (Run ssh '-v -o BatchMode=yes -o StrictHostKeyChecking=yes -T git@github.com' 10) -split "`r?`n" | Where-Object { $_ -match 'kex: algorithm|post-quantum' } | Select-Object -First 3
+      $sshOut = Run ssh '-v -o BatchMode=yes -o StrictHostKeyChecking=yes -T git@github.com' 10
+      $sshOut -split "`r?`n" | Where-Object { $_ -match 'kex: algorithm|post-quantum' } | Select-Object -First 3
+      if ($sshOut -notmatch 'kex: algorithm') { Incomplete 'the SSH network test could not reach github.com' }
     }
   }
+  Hdr 'RESULT'
+  if ($incompleteChecks.Count) {
+    'INCOMPLETE. These checks could not run, so "nothing found" there means "not checked":'
+    $incompleteChecks | ForEach-Object { "   - $_" }
+  } else { 'All checks ran.' }
   Hdr 'END'
 }
 

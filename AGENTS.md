@@ -24,7 +24,8 @@ The part of this file above the line is for humans. Everything below it is for y
 
 - **Inventory is read-only.** Do not modify, delete, move, install, uninstall, restart or rotate anything. First show the findings. Then the user must say yes to that specific fix.
 - **Never print, copy, upload or paste secrets.** This means private keys, passwords, tokens, seeds and the contents of credential files. Fingerprints, algorithms, key sizes, permissions, paths and "exists / does not exist" are fine. If a command would print a secret, do not run it. Use a metadata-only command instead.
-- **Never send data off the machine.** Exceptions: the optional connectivity test, and web lookups of public documentation. Do both only after the user agrees. Never put the user's data, hostnames or file names in a web search.
+- **Keep secrets out of your context.** If the model runs in the cloud, everything you read or print goes to its provider. So never open key or credential files with a file-reading tool. Use the collector and metadata-only commands instead.
+- **Send nothing else off the machine.** Exceptions: the optional connectivity test, and web lookups of public documentation. Do both only after the user agrees. Never put the user's data, hostnames or file names in a web search.
 - **Before any fix:** say what will change, how to undo it, and what could break. Back up any config file first: `cp file file.bak.$(date +%s)`.
 - **SSH lock-out protection.** On a remote box, validate `sshd_config` first (`sshd -t`). Keep the current session open. Test a second login before you close it.
 - **Do not weaken or disable** security software, firewalls, disk encryption or Secure Boot. If one seems to be in the way, say so and stop.
@@ -66,6 +67,8 @@ Detect the OS. Then ask the user, in one short message, using a multiple-choice 
 
 On an employer-managed machine, almost every fix goes to IT. Your job there is a clean report for IT.
 
+Also tell the user, in one line: the model sees the inventory output (file names, settings, key types), but never the contents of keys or credential files.
+
 ### Step 1 — Inventory
 
 Run the bundled read-only collector if it is present:
@@ -75,8 +78,11 @@ Run the bundled read-only collector if it is present:
 
 Read the script first and confirm it is read-only. If it is missing, collect the same facts yourself with read-only commands.
 
+Run the collector as a plain command, exactly as shown: no `> file`, no pipes. In Claude Code's sandbox, only the plain command is allowed to run outside the sandbox.
+
 **Check the collector's output before you trust it.**
 
+- Read the `RESULT` section at the end first. If it says `INCOMPLETE`, tell the user which checks could not run. Never report "nothing found" for those checks. Suggest approving the collector outside the sandbox, or running it in a normal terminal.
 - If a field is empty or looks wrong, re-check it with a direct read-only command.
 - The `--deep` scan lists every file that holds a private key header. Some are test or sample keys. Judge each one before you report it.
 - On macOS, `--deep` may trigger a system prompt for access to Downloads, Desktop or Documents. Tell the user first.

@@ -62,6 +62,37 @@ pqc-doctor audits **your user account plus the machine's crypto settings**. It d
 - Network use is **opt-in**. It makes one TLS handshake to `pq.cloudflareresearch.com` and one SSH handshake (no login) to `github.com`.
 - Before each fix, the agent tells you what changes, how to undo it, and what could break. It backs up config files first.
 
+## What the AI model sees
+
+The collector reads your key files **on your computer**. It prints only metadata. The model sees that output, never the keys.
+
+| The model sees | The model never sees |
+|---|---|
+| File names and paths (`~/.ssh/prod.pem`) | The contents of private keys |
+| Permissions and "encrypted / no passphrase" | Passwords, tokens, cloud secret keys |
+| Key types, sizes and fingerprints (public data) | The contents of credential files |
+| Crypto-related config lines (`~/.ssh/config`, VPN configs) | |
+| Listening services and software versions | |
+
+**With a cloud model, that metadata leaves your computer.** It goes to the model provider (Anthropic, OpenAI, and others). The script hides your username, hostname and emails. File names can still reveal client or project names, and config lines can contain hostnames.
+
+If nothing at all may leave your computer, you have two options:
+
+- **Use a local model**, for example opencode or pi with Ollama.
+- **Review the output first.** Run `bash crypto-inventory.sh > inventory.txt`, remove what you do not want to share, then ask the agent to read `inventory.txt` instead of running the script.
+
+**Extra guard for Claude Code.** `.claude/settings.json` blocks Claude Code's file-reading tool on key and credential files (`~/.ssh`, `~/.aws`, `*.pem`, `*.key`, and others). The audit still works, because the collector runs as a separate program. Other agents rely on the rule in `AGENTS.md`.
+
+- The guard does not block shell commands such as `cat`. It is a second lock, not a wall.
+- If you turn on Claude Code's sandbox, the same rules also block the collector. So `.claude/settings.json` lets `bash crypto-inventory.sh` run outside the sandbox. Claude Code asks you to approve it once. This works only for the plain command, without `> file` or pipes.
+- If any check is still blocked, the collector says so. Its `RESULT` section ends with `INCOMPLETE` and lists the checks that could not run. "Nothing found" never hides "could not look".
+
+**For extra caution: turn on Claude Code's sandbox.** It is off by default. Type `/sandbox` in Claude Code before you start the audit.
+
+- **What it adds:** shell commands can no longer read key and credential files either. With the guard alone, a command such as `cat ~/.ssh/id_rsa` is stopped only by the rule in `AGENTS.md` and by your approval of the command.
+- **What it costs:** you approve the collector once, so it can run outside the sandbox. Extra checks by the agent and each fix in step 4 also ask for your approval.
+- **Where it works:** macOS, Linux and WSL2. Not native Windows.
+
 ## Quick start
 
 ```sh
@@ -127,6 +158,7 @@ See [`docs/example-report.md`](docs/example-report.md) for an example with inven
 |---|---|
 | `AGENTS.md` | The agent prompt: safety rules, procedure, severity rubric, report format, references |
 | `CLAUDE.md` | One line (`@AGENTS.md`) so Claude Code loads the prompt |
+| `.claude/settings.json` | Blocks Claude Code's file-reading tool on key and credential files |
 | `.gemini/settings.json` | Tells Gemini CLI to read `AGENTS.md` |
 | `.aider.conf.yml` | Tells Aider to read `AGENTS.md` |
 | `crypto-inventory.sh` | Read-only collector for macOS and Linux |
