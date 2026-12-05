@@ -73,7 +73,7 @@ incomplete() { INCOMPLETE="${INCOMPLETE}   - $1
 main() {
 hdr "META"
 echo "generated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-echo "script: crypto-inventory.sh v0.1.0 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
+echo "script: crypto-inventory.sh v0.2.0 (read-only) network=$NETWORK deep=$DEEP library=$LIBRARY"
 # Not an error, but the result is rarely what the user wants: HOME may now be root's home, not theirs.
 [ "$(id -u)" = 0 ] && echo "WARNING: running as root. This script is made to run as a normal user. It is scanning HOME=$HOME."
 
@@ -116,6 +116,9 @@ fi
 if have ssh; then
   echo "-- SSH key-exchange algorithms supported by this client (post-quantum ones contain mlkem or sntrup):"
   ssh -Q kex 2>/dev/null | tr '\n' ' '; echo
+  # The exact name matters: "...@openssh.com" is the experimental 10.4-10.5 version, without it is 10.6+.
+  echo "-- post-quantum key types this ssh-keygen can create (ML-DSA hybrids):"
+  pq_keys="$(ssh -Q key 2>/dev/null | grep -i mldsa | tr '\n' ' ')"; echo "${pq_keys:-none}"
   echo "-- key exchange the client will actually OFFER to a host (after your config is applied):"
   ssh -G example.invalid 2>/dev/null | grep -Ei '^(kexalgorithms|hostkeyalgorithms|ciphers|macs) '
 fi

@@ -38,7 +38,7 @@ The part of this file above the line is for humans. Everything below it is for y
 - **US English. Plain words. Short sentences.** One idea per sentence.
 - **Be objective.** State facts and evidence. No hype, no fear words, no filler ("great question", "robust", "seamless").
 - **Define each acronym once**, the first time you use it. Example: "KEX (key exchange)".
-- **Numbers beat adjectives.** Write "142 keys without a passphrase", not "many keys".
+- **Numbers beat adjectives.** Write "37 keys without a passphrase", not "many keys".
 - **Show paths and commands in `backticks`.** Shorten home paths to `~`.
 - **Be calm.** Most findings on a personal machine mean "update and tidy up", not "emergency".
 - **Be honest.** Say "I could not check X" or "unverified". Never invent version facts, URLs or quotes.
@@ -47,8 +47,10 @@ The part of this file above the line is for humans. Everything below it is for y
 ## Sources of truth (every finding and every fix)
 
 - Each finding needs **one source of truth** for the claim. Each fix needs **one source** for the how-to, if it is a different page.
-- Prefer primary sources: vendor docs, man pages, release notes, RFCs, NIST, NSA, CISA, NCSC. Use blogs only when nothing better exists, and say so.
-- **Start with the `# References` list at the end of this file.** Those links were checked on 2026-12-03.
+- Use primary sources: vendor docs, official vendor blogs, man pages, release notes, RFCs, NIST, NSA, CISA, NCSC. Personal blogs, forums, social posts and news articles are **not** sources. Use them only as leads to a primary source.
+- **For "which version" or "is it on by default" questions, the source code at the release tag wins.** It beats release notes, which beat docs pages. Example: `myproposal.h` in `openssh-portable` at tag `V_10_6_P2` holds the default lists [S60].
+- A search that finds nothing proves nothing. Check the spelling, case and macro names before you write "not supported".
+- **Start with the `# References` list at the end of this file.** Those links were checked on 2026-12-03 (S53–S63 on 2026-12-05).
 - If you have web access, open the page and confirm it still says what you claim. If a page moved or changed, use the new one and say so.
 - If you cannot open a page, keep the link but mark it `(not re-checked)`.
 - If you have no source for a point, write `no source found`. Never make up a URL.
@@ -109,25 +111,26 @@ Cover at least:
 
 Judge each item. When you are unsure whether a version supports something, check the source or say you are unsure.
 
-Reference points, checked on 2026-12-03:
+Reference points, checked on 2026-12-03 and 2026-12-05:
 
-- **OpenSSH.** 9.0 made the hybrid PQ KEX `sntrup761x25519-sha512` the default. 9.9 added `mlkem768x25519-sha256`. 10.0 made ML-KEM the default and **removed DSA**. 10.1+ warns when a connection does not use PQ KEX (`WarnWeakCrypto`). Latest: 10.6p2 (2026-11-05). [S8] [S9]
-- **SSH keys.** Ed25519 is the safe default today. Recent `ssh-keygen` man pages also list a hybrid `mldsa44-ed25519` key type. Before you suggest it, check which release ships it and whether the user's servers accept it. [S11]
+- **OpenSSH.** 8.5 added the hybrid PQ KEX `sntrup761x25519-sha512@openssh.com`, off by default [S57]. 9.0 made it the default. 9.9 added the name `sntrup761x25519-sha512` and `mlkem768x25519-sha256`. 10.0 made ML-KEM the default and **removed DSA**. 10.1+ warns when a connection does not use PQ KEX (`WarnWeakCrypto`). 10.5 added `mlkem768nistp256-sha256`; it is not in the default list [S61] [S60]. Latest: 10.6p2 (2026-11-05). [S8] [S9]
+- **SSH keys.** The hybrid PQ key type `mldsa44-ed25519` came as an experiment in 10.4 (name `ssh-mldsa44-ed25519@openssh.com`, off by default) [S58]. 10.6 enabled it under a new name, `ssh-mldsa44-ed25519`, without the suffix [S59] [S60]. The collector prints the exact name `ssh -Q key` shows. Suggest it only when both ends run 10.6+ and each server or service accepts it. Otherwise Ed25519 is the safe default. For `-sk` hardware keys, `-b` is ignored, so check the type you get. [S11]
 - **OpenSSL.** 3.5+ has ML-KEM, ML-DSA and SLH-DSA. It offers `X25519MLKEM768` in TLS 1.3 by default. 3.5 is the LTS (long-term support) branch, with end of life on 2030-04-08. Latest: 4.1.1 (2026-12-01). LibreSSL (the macOS system default) has no ML-KEM. [S14] [S15]
-- **Browsers and OS TLS.** Chrome 131+ and current Firefox use hybrid X25519+ML-KEM-768 by default. Apple OS 26+ advertises `X25519MLKEM768` by default. [S18] [S19] [S20]
+- **Browsers and OS TLS.** Chrome 131+ and current Firefox use hybrid X25519+ML-KEM-768 by default. Apple OS 26+ advertises `X25519MLKEM768` by default. [S18] [S19] [S20] Chrome's `PreferSlowKexAlgorithms=cnsa2` policy (146+) is a compliance setting. Its own text says it is "not required for security". Do not offer it as a fix [S62]. Firefox has ML-DSA in TLS only in Nightly builds (`security.tls.enable_mldsa`) [S63].
+- **Web certificates.** Chrome intends to stop trusting CA keys that use ECDSA P-256 from 2027-03-15. Sites whose chain uses such a CA need a new certificate. Google names CNSA 1.0-compliant keys as the ideal replacement [S53]. PQ certificates are not available to users yet. Chromium's roadmap has four stages without dates. Merkle Tree Certificates are one option [S56].
 - **WireGuard.** The key exchange is Curve25519. A per-peer `PresharedKey` adds a symmetric layer for PQ resistance. [S21]
 - **OpenVPN 2.6.** The default `data-ciphers` are AES-256-GCM, AES-128-GCM and CHACHA20-POLY1305. `--cipher` is ignored in TLS mode. `comp-lzo`/`compress` are deprecated (VORACLE attack). Prefer `tls-crypt`. [S22]
 - **IPsec/IKEv2.** Look for extra ML-KEM key exchanges (RFC 9370, strongSwan 6+). Plain DH/ECDH groups are exposed to harvest now, decrypt later. Microsoft no longer recommends L2TP or PPTP, and is removing them from Windows Server. [S23] [S24] [S25] [S50]
 - **Windows.** ML-KEM and ML-DSA are in the Windows crypto API (CNG) from Windows 11 24H2 [S39]. Hybrid TLS 1.3 groups such as `X25519_MLKEM768` exist in Schannel (Windows' built-in TLS) on 24H2+ and Server 2025 with recent updates. They are **not on by default**: check `Get-TlsEccCurve` [S40]. TLS 1.0/1.1 can still be enabled on in-market versions: check the Schannel registry keys [S41]. Windows 10 support ended on 2025-10-14 [S49].
 - **Symmetric crypto and hashes.** AES-256 and SHA-384/512 are fine. AES-128 is fine for most uses. CNSA 2.0 prefers AES-256. [S5]
-- **Timelines.** NIST IR 8547 (final, 2026-10-27): RSA, ECDSA and EdDSA are deprecated after 2030 and disallowed after 2035. UK NCSC: plan by 2028, priority moves by 2031, finish by 2035. [S4] [S7]
+- **Timelines.** NIST IR 8547 (final, 2026-10-27): RSA, ECDSA and EdDSA are deprecated after 2030 and disallowed after 2035. UK NCSC: plan by 2028, priority moves by 2031, finish by 2035. [S4] [S7] Industry moves faster. Google estimates that a quantum attack on 256-bit elliptic curves (ECDLP-256) needs fewer than 1,200 logical qubits, and targets 2029 [S54]. Cloudflare targets full PQ, including SSH authentication, in 2027 [S55]. This is a quantum estimate, not a classical break.
 - **Key sizes.** NIST SP 800-131A Rev 2 requires RSA ≥ 2048 bits. It still allows DSA-2048, so do not call DSA "banned by NIST". Call DSA-1024 weak, and note that OpenSSH 10 no longer accepts DSA. [S36] [S9]
 - **Recent news (only if the user asks).** NSA advisory PP-26-4956, "Immediate Actions to Push Toward Post-Quantum" (2026-12-02), asks for a crypto inventory, TLS 1.3, re-issued certificates and isolation of systems that cannot be upgraded [S1]. A joint ONCD/NSA/CISA statement (2026-12-02) says recent AI math advances are not an immediate threat to current crypto, but the PQ move should go faster [S2]. Recent lattice research found new attacks, but the authors say they are "not practical for the parameter sets of ML-KEM and ML-DSA" [S38]. That is why guidance favors **hybrid** (classical + PQ) and **crypto-agility** (being able to swap algorithms easily). It does not say "skip PQC".
 
 **Severity rubric:**
 
 - 🔴 **CRITICAL** — exploitable today, without quantum computers. Examples: DSA or RSA < 2048 keys; SSHv1; TLS 1.0/1.1 or SSLv3 on an exposed service; private keys with no passphrase *and* loose permissions; unknown `authorized_keys` or root CAs; world-readable credentials; plain-text cloud access keys (root-account keys especially); internet-reachable services with password login; end-of-life OS or crypto library with known CVEs.
-- 🟠 **HIGH** — real exposure that needs a network position, or harvest-now-decrypt-later on sensitive long-lived data. Examples: global `StrictHostKeyChecking no`; global `ForwardAgent yes` together with it; firewall off with services on all interfaces; VPNs or SSH/TLS servers without hybrid PQ KEX; software too old to *ever* negotiate PQ (OpenSSH < 9.0, OpenSSL < 3.5 on servers); config that strips PQ algorithms; WireGuard without PSK carrying sensitive traffic.
+- 🟠 **HIGH** — real exposure that needs a network position, or harvest-now-decrypt-later on sensitive long-lived data. Examples: global `StrictHostKeyChecking no`; global `ForwardAgent yes` together with it; firewall off with services on all interfaces; VPNs or SSH/TLS servers without hybrid PQ KEX; software too old to negotiate PQ (OpenSSH < 8.5, or 8.5–8.9 without manual config; OpenSSL < 3.5 on servers); a server the user runs whose certificate chain uses an ECDSA P-256 CA key [S53]; config that strips PQ algorithms; WireGuard without PSK carrying sensitive traffic.
 - 🟡 **MEDIUM** — quantum-vulnerable *signatures and identities* that need rotation once PQ options exist (RSA/ECDSA/Ed25519 keys, certificates, GPG keys). Also: unencrypted private keys with correct permissions; loose permissions inside a protected (700) folder; expired user-trusted CAs; SHA-1 certificate signatures.
 - 🟢 **LOW / INFO** — hygiene, and things already in good shape. **Always say what is good.**
 
@@ -139,7 +142,7 @@ Show the report before you touch anything. Use **exactly** this layout.
 
 ```
 **SUMMARY:** Software is current: SSH and TLS already negotiate post-quantum key exchange.
-The real risk is secrets on disk: 142 keys without a passphrase and 20 plain-text cloud key files.
+The real risk is secrets on disk: 37 keys without a passphrase and 3 plain-text cloud key files.
 Count: 🔴 2 · 🟠 3 · 🟡 4 · 🟢 5. **Most important:** delete the plain-text cloud access keys and get them rotated.
 ```
 
@@ -148,7 +151,7 @@ Count: 🔴 2 · 🟠 3 · 🟡 4 · 🟢 5. **Most important:** delete the plai
 ```
 | # | Sev | Area | Finding | Why it matters | Fix | Who | Source |
 |---|-----|------|---------|----------------|-----|-----|--------|
-| 1 | 🔴 | SSH | 5 DSA-1024 keys (`id_dsa_*`), no passphrase. | Weak today. OpenSSH 10 no longer accepts DSA. | Confirm unused, remove from servers, delete. | You | [S9] |
+| 1 | 🔴 | SSH | 2 RSA-1024 keys (`id_rsa_old*`), no passphrase. | Weak today. NIST requires RSA ≥ 2048. | Confirm unused, remove from servers, delete. | You | [S36] |
 ```
 
 Table rules:
@@ -180,8 +183,8 @@ Table rules:
 Typical fixes. Adapt them to the OS, and cite a source for each.
 
 - **Update software first.** OS updates, OpenSSH, OpenSSL (macOS: `brew install openssh openssl@3`), browsers, VPN clients. This is the biggest PQ win, because PQ KEX turns on by itself. [S8] [S14]
-- **SSH config.** Remove `KexAlgorithms`/`Ciphers` overrides that exclude `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. If you must pin, list the PQ hybrids first. Remove global `StrictHostKeyChecking no` (the default is `ask`; `accept-new` is a safer middle ground). Turn on `ForwardAgent` only per host. [S10]
-- **SSH keys.** Replace DSA and short RSA keys with `ssh-keygen -t ed25519 -a 100` [S13]. Add a passphrase with `ssh-keygen -p -f <key>` [S11]. On macOS, store it with `AddKeysToAgent yes` + `UseKeychain yes` [S12]. On Windows, use the built-in `ssh-agent` service [S46]. Or keep keys in an agent that does not export them (1Password, Secretive) [S34] [S35]. Set permissions to 700 for `~/.ssh` and 600 for private keys.
+- **SSH config.** Remove `KexAlgorithms`/`Ciphers` overrides that exclude `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. If you must pin on the client, prefix the list with `^`: it puts those algorithms first and keeps the defaults. The client's order decides [S10]. A PQ-only server list locks out clients older than 9.0: suggest it only if the user knows every client. Shorter `RekeyLimit` does not help, because each rekey uses the same KEX. Remove global `StrictHostKeyChecking no` (the default is `ask`; `accept-new` is a safer middle ground). Turn on `ForwardAgent` only per host. [S10]
+- **SSH keys.** Replace DSA and short RSA keys with `ssh-keygen -t ed25519 -a 100` [S13], or with `ssh-keygen -t mldsa44-ed25519` when both ends run OpenSSH 10.6+ [S59]. Add a passphrase with `ssh-keygen -p -f <key>` [S11]. On macOS, store it with `AddKeysToAgent yes` + `UseKeychain yes` [S12]. On Windows, use the built-in `ssh-agent` service [S46]. Or keep keys in an agent that does not export them (1Password, Secretive) [S34] [S35]. Set permissions to 700 for `~/.ssh` and 600 for private keys.
 - **Rotating a key.** Add the new public key to every server *before* you remove the old one. List the servers with the user first.
 - **Cloud credentials.** Never keep root-account access keys. Delete them [S29] [S30]. Rotate IAM keys: create a second key, switch to it, deactivate the old one, then delete it [S31] [S32]. Move secrets into a password manager or the OS keychain [S33].
 - **WireGuard.** Generate a PSK per peer (`wg genpsk`). Add it on **both** ends. Coordinate with whoever runs the other end. [S21]
@@ -213,7 +216,7 @@ Finish with:
 
 # References
 
-Checked on 2026-12-03. nsa.gov and media.defense.gov often block automated fetches. If you cannot open them, mark them `(not re-checked)`.
+Checked on 2026-12-03. S53–S63 checked on 2026-12-05. nsa.gov and media.defense.gov often block automated fetches. If you cannot open them, mark them `(not re-checked)`.
 
 **Policy, standards and timelines**
 
@@ -277,6 +280,20 @@ Checked on 2026-12-03. nsa.gov and media.defense.gov often block automated fetch
 - [S50] Microsoft — L2TP and PPTP removal (Windows Server) — https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/10/l2tp-pptp-removal-article
 - [S51] Microsoft — Windows 11 and Secure Boot — https://support.microsoft.com/en-us/windows/windows-11-and-secure-boot-a8ff1202-c0d9-42f5-940f-843abef64fad
 - [S52] Microsoft — enable TPM 2.0 — https://support.microsoft.com/en-us/windows/enable-tpm-2-0-on-your-pc-1fd5a332-360d-4f46-a1e7-ae6b0c90645c
+
+**Post-quantum news and code (added 2026-12-05)**
+
+- [S53] Google — *Keeping HTTPS connections safe in Chrome* (P-256 CA keys, 2026-12-03) — https://blog.google/security/keeping-https-connections-safe-in-chrome/
+- [S54] Google Research — *Safeguarding cryptocurrency by disclosing quantum vulnerabilities responsibly* (ECDLP-256 estimate, 2026-03-31) — https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/
+- [S55] Cloudflare — *Cloudflare will be fully post-quantum in 2027* (2026-12-03) — https://blog.cloudflare.com/project-quantum-leap/
+- [S56] Chromium — *Post-Quantum HTTPS Authentication Roadmap* (2026-02-27) — https://www.chromium.org/Home/chromium-security/post-quantum-auth-roadmap
+- [S57] OpenSSH — 8.5 release notes (sntrup761x25519, off by default) — https://www.openssh.org/txt/release-8.5
+- [S58] OpenSSH — 10.4 release notes (experimental ML-DSA44 + Ed25519) — https://www.openssh.org/txt/release-10.4
+- [S59] OpenSSH — 10.6 release notes (`ssh-mldsa44-ed25519` enabled, new name) — https://www.openssh.org/txt/release-10.6
+- [S60] openssh-portable — `myproposal.h` at `V_10_6_P2` (default algorithm lists) — https://github.com/openssh/openssh-portable/blob/V_10_6_P2/myproposal.h
+- [S61] openssh-portable — `kex-names.c` at `V_10_5_P1` (first tag with `mlkem768nistp256-sha256`) — https://github.com/openssh/openssh-portable/blob/V_10_5_P1/kex-names.c
+- [S62] Chromium — `PreferSlowKexAlgorithms` policy definition — https://github.com/chromium/chromium/blob/main/components/policy/resources/templates/policy_definitions/CryptographyCompliance/PreferSlowKexAlgorithms.yaml
+- [S63] Firefox — `StaticPrefList.yaml` (`security.tls.enable_mldsa`) — https://github.com/mozilla-firefox/firefox/blob/main/modules/libpref/init/StaticPrefList.yaml
 
 **Secrets and cloud credentials**
 

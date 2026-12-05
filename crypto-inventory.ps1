@@ -87,7 +87,7 @@ function Incomplete([string]$message) { $incompleteChecks.Add($message); "WARNIN
 $main = {
   Hdr 'META'
   "generated: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
-  "script: crypto-inventory.ps1 v0.1.0 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
+  "script: crypto-inventory.ps1 v0.2.0 (read-only) network=$([int][bool]$Network) deep=$([int][bool]$Deep) appdata=$([int][bool]$AppData) powershell=$($PSVersionTable.PSVersion)"
 
   Hdr '1. OPERATING SYSTEM'
   $os = Get-CimInstance Win32_OperatingSystem
@@ -130,6 +130,10 @@ $main = {
   if (Have ssh) {
     '-- SSH key-exchange algorithms supported by this client (post-quantum ones contain mlkem or sntrup):'
     ((Run ssh '-Q kex') -split "`r?`n" | Where-Object { $_ }) -join ' '
+    # The exact name matters: "...@openssh.com" is the experimental 10.4-10.5 version, without it is 10.6+.
+    '-- post-quantum key types this ssh-keygen can create (ML-DSA hybrids):'
+    $pqKeys = ((Run ssh '-Q key') -split "`r?`n" | Where-Object { $_ -match 'mldsa' }) -join ' '
+    if ($pqKeys) { $pqKeys } else { 'none' }
     '-- key exchange the client will actually OFFER to a host (after your config is applied):'
     (Run ssh '-G example.invalid') -split "`r?`n" | Where-Object { $_ -match '^(kexalgorithms|hostkeyalgorithms|ciphers|macs) ' }
   }

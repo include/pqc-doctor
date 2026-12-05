@@ -9,6 +9,26 @@ Both collectors print it on their first line, so a saved inventory shows which v
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+### Added
+
+- Both collectors print the ML-DSA hybrid key types the local OpenSSH can create (`ssh -Q key`). The exact name shows the experimental 10.4–10.5 version (`...@openssh.com`) or the 10.6+ version.
+- `AGENTS.md` reference points:
+  - OpenSSH: 8.5 added `sntrup761x25519` (off by default); 10.4 added the experimental `mldsa44-ed25519`; 10.5 added `mlkem768nistp256-sha256` (not in the default list); 10.6 enabled `ssh-mldsa44-ed25519` under a new name.
+  - Chrome intends to stop trusting ECDSA P-256 CA keys from 2027-03-15.
+  - Google's quantum estimate for 256-bit elliptic curves, and the 2029 (Google) and 2027 (Cloudflare) targets.
+  - Chromium's post-quantum certificate roadmap.
+  - Chrome's `cnsa2` policy is a compliance setting, not a fix. Firefox has ML-DSA in TLS only in Nightly.
+- SSH fix advice: suggest `mldsa44-ed25519` only when both ends run 10.6+; use `^` to put PQ algorithms first on the client; a PQ-only server list can lock out old clients; a shorter `RekeyLimit` does not help.
+- 11 new references (S53–S63).
+
+### Changed
+
+- Sources rule: official vendor blogs count. Personal blogs, forums, social posts and news articles do not; they are only leads. For version and default-value questions, the source code at the release tag wins.
+- Severity rubric: OpenSSH 8.5–8.9 can negotiate PQ with manual config (was "< 9.0 never"). A server whose certificate chain uses an ECDSA P-256 CA key is HIGH.
+- The examples in `AGENTS.md` use new invented numbers.
+
 ## [0.1.0] - 2026-12-03
 
 First public release.
@@ -41,5 +61,6 @@ First public release.
 - There is no CI.
 - Username redaction can also hide parts of plain words that contain the username.
 
-[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/include/pqc-doctor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/include/pqc-doctor/releases/tag/v0.1.0
