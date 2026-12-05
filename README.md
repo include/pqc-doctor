@@ -85,6 +85,7 @@ If nothing at all may leave your computer, you have two options:
 
 - The guard does not block shell commands such as `cat`. It is a second lock, not a wall.
 - If you turn on Claude Code's sandbox, the same rules also block the collector. So `.claude/settings.json` lets `bash crypto-inventory.sh` run outside the sandbox. Claude Code asks you to approve it once. This works only for the plain command, without `> file` or pipes.
+- **As a Claude Code plugin**, the project settings do not travel with it. A hook in the skill (`hooks/block-secret-reads.sh`) gives the same guard instead. It turns on when the skill loads and stays on until the conversation ends (`/clear`). It still lets the agent read `~/.ssh/config`, `known_hosts` and `*.pub`, which the fixes need. With the sandbox on, the plugin's collector needs your approval to run outside it.
 - If any check is still blocked, the collector says so. Its `RESULT` section ends with `INCOMPLETE` and lists the checks that could not run. "Nothing found" never hides "could not look".
 
 **For extra caution: turn on Claude Code's sandbox.** It is off by default. Type `/sandbox` in Claude Code before you start the audit.
@@ -94,6 +95,16 @@ If nothing at all may leave your computer, you have two options:
 - **Where it works:** macOS, Linux and WSL2. Not native Windows.
 
 ## Quick start
+
+**Claude Code, as a plugin** (works from any folder):
+
+```
+/plugin install pqc-doctor --marketplace include/pqc-doctor
+```
+
+Then ask for "a post-quantum audit of this computer", or type `/pqc-doctor:pqc-doctor`. The plugin does not work in claude.ai or through the Claude API: there, skills run in a cloud container, so it would audit that container, not your computer.
+
+**Any agent, from a clone:**
 
 ```sh
 git clone <this repo> pqc-doctor && cd pqc-doctor
@@ -124,7 +135,7 @@ Run it from an elevated (Administrator) prompt to also see the BitLocker method,
 
 | Agent (harness) | Works out of the box? | Start with |
 |---|---|---|
-| Claude Code | Yes (`CLAUDE.md` imports `AGENTS.md`) | `claude` |
+| Claude Code | Yes (`CLAUDE.md` imports `AGENTS.md`), or install the plugin | `claude` |
 | OpenAI Codex CLI | Yes | `codex` |
 | opencode | Yes | `opencode` |
 | pi | Yes | `pi` |
@@ -164,6 +175,10 @@ See [`docs/example-report.md`](docs/example-report.md) for an example with inven
 | `crypto-inventory.sh` | Read-only collector for macOS and Linux |
 | `crypto-inventory.ps1` | Read-only collector for Windows |
 | `CHANGELOG.md` | What changed in each version |
+| `.claude-plugin/` | Claude Code plugin and marketplace manifests (the repo itself is the plugin) |
+| `skills/pqc-doctor/SKILL.md` | The Claude Code skill: points to `AGENTS.md` and the collectors |
+| `hooks/block-secret-reads.sh` | The skill's guard: blocks the Read tool on key and credential files |
+| `tests/test-block-secret-reads.sh` | Checks which paths the guard blocks and allows |
 
 ## Status and limits
 
@@ -174,7 +189,7 @@ See [`docs/example-report.md`](docs/example-report.md) for an example with inven
 - `crypto-inventory.ps1`: syntax and key-detection logic tested in PowerShell 7. Not yet run on a real Windows machine.
 - `--deep` lists every file that holds a private key header. Some are test or sample keys. The agent judges each one.
 - On macOS, `--deep` may trigger a system prompt for access to Downloads, Desktop or Documents.
-- Keep `AGENTS.md` under about 30 KB. Codex reads at most 32 KiB.
+- Keep `AGENTS.md` under 32 KiB. Codex reads at most 32 KiB.
 
 ## Learn more
 

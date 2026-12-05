@@ -9,6 +9,16 @@ Both collectors print it on their first line, so a saved inventory shows which v
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- Claude Code plugin. The repo itself is the plugin and its own marketplace (`.claude-plugin/`). Install with `/plugin install pqc-doctor --marketplace include/pqc-doctor`, then run the audit from any folder.
+- `skills/pqc-doctor/SKILL.md`: a short skill that loads `AGENTS.md` and runs the collectors from the plugin folder. `AGENTS.md` stays the single source.
+- `hooks/block-secret-reads.sh`: a skill hook that blocks the Read tool on private keys and credential files. It allows `~/.ssh/config`, `known_hosts`, `authorized_keys` and `*.pub`. It is on only in conversations where the skill loaded.
+- `tests/test-block-secret-reads.sh`: checks which paths the hook blocks and allows, including Windows paths.
+- README: plugin install, and a note that the plugin does not work in claude.ai or the Claude API (it would audit the cloud container).
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
@@ -61,6 +71,7 @@ First public release.
 - There is no CI.
 - Username redaction can also hide parts of plain words that contain the username.
 
-[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/include/pqc-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/include/pqc-doctor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/include/pqc-doctor/releases/tag/v0.1.0

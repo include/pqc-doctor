@@ -1,0 +1,7 @@
+{
+  "name": "pqc-doctor",
+  "version": "0.3.0",
+  "description": "Read-only audit of a computer for cryptographic and post-quantum risk, with a sourced report and guided fixes.",
+  "license": "MIT",
+  "repository": "https://github.com/include/pqc-doctor"
+}

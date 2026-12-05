@@ -1,0 +1,11 @@
+{
+  "name": "pqc-doctor",
+  "owner": { "name": "include" },
+  "plugins": [
+    {
+      "name": "pqc-doctor",
+      "source": "./",
+      "description": "Read-only audit of a computer for cryptographic and post-quantum risk, with a sourced report and guided fixes."
+    }
+  ]
+}
