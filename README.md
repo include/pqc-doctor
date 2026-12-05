@@ -104,13 +104,24 @@ If nothing at all may leave your computer, you have two options:
 
 Then ask for "a post-quantum audit of this computer", or type `/pqc-doctor:pqc-doctor`. The plugin does not work in claude.ai or through the Claude API: there, skills run in a cloud container, so it would audit that container, not your computer.
 
-**Any agent, from a clone:**
+From a terminal, outside Claude Code:
 
 ```sh
-git clone <this repo> pqc-doctor && cd pqc-doctor
-# start your agent here (see the table), then type:
+claude plugin install pqc-doctor --marketplace include/pqc-doctor   # install
+claude plugin update pqc-doctor@pqc-doctor                          # get the latest version
+claude plugin uninstall pqc-doctor@pqc-doctor                       # remove
+```
+
+**Any other agent, from a clone.** There is nothing to install. The agent reads `AGENTS.md` from the folder you start it in:
+
+```sh
+git clone https://github.com/include/pqc-doctor.git && cd pqc-doctor
+codex        # or opencode, pi, qwen, gemini, copilot, aider... (see the table)
+# then type:
 start the audit
 ```
+
+To update, run `git pull` in the folder. Outside Claude Code, the Read guard does not apply. The rule in `AGENTS.md` still tells the agent never to open key or credential files.
 
 You can also run the collector on its own:
 
