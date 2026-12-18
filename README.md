@@ -190,6 +190,18 @@ See [`docs/example-report.md`](docs/example-report.md) for an example with inven
 | `skills/pqc-doctor/SKILL.md` | The Claude Code skill: points to `AGENTS.md` and the collectors |
 | `hooks/block-secret-reads.sh` | The skill's guard: blocks the Read tool on key and credential files |
 | `tests/test-block-secret-reads.sh` | Checks which paths the guard blocks and allows |
+| `tests/check-agents-md.sh` | Offline checks: `AGENTS.md` size, sources, one version everywhere |
+| `tests/check-facts.sh` | Maintainer check: compares the "Latest:" OpenSSH and OpenSSL versions with upstream (needs network) |
+
+## Before a release
+
+```sh
+bash tests/test-block-secret-reads.sh
+bash tests/check-agents-md.sh
+bash tests/check-facts.sh --fail-on-drift
+```
+
+`check-facts.sh` checks version numbers only. It never edits files. Fix a drift by hand in `AGENTS.md`, with its source. Severity and advice are judgments: re-read their sources by hand.
 
 ## Status and limits
 
@@ -200,11 +212,11 @@ See [`docs/example-report.md`](docs/example-report.md) for an example with inven
 - `crypto-inventory.ps1`: syntax and key-detection logic tested in PowerShell 7. Not yet run on a real Windows machine.
 - `--deep` lists every file that holds a private key header. Some are test or sample keys. The agent judges each one.
 - On macOS, `--deep` may trigger a system prompt for access to Downloads, Desktop or Documents.
-- Keep `AGENTS.md` under 32 KiB. Codex reads at most 32 KiB.
+- Keep `AGENTS.md` under 32 KiB. Codex reads at most 32 KiB. `tests/check-agents-md.sh` checks it.
 
 ## Learn more
 
-See the `# References` section at the end of [`AGENTS.md`](AGENTS.md). It lists NIST, NSA, NCSC, OpenSSH, OpenSSL, vendor and cloud sources.
+See the `# References` section at the end of [`AGENTS.md`](AGENTS.md). It lists NIST, NSA, NCSC, EU, OpenSSH, OpenSSL, vendor and cloud sources.
 
 ## License
 

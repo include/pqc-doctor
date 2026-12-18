@@ -50,7 +50,7 @@ The part of this file above the line is for humans. Everything below it is for y
 - Use primary sources: vendor docs, official vendor blogs, man pages, release notes, RFCs, NIST, NSA, CISA, NCSC. Personal blogs, forums, social posts and news articles are **not** sources. Use them only as leads to a primary source.
 - **For "which version" or "is it on by default" questions, the source code at the release tag wins.** It beats release notes, which beat docs pages. Example: `myproposal.h` in `openssh-portable` at tag `V_10_6_P2` holds the default lists [S60].
 - A search that finds nothing proves nothing. Check the spelling, case and macro names before you write "not supported".
-- **Start with the `# References` list at the end of this file.** Those links were checked on 2026-12-03 (S53–S63 on 2026-12-05).
+- **Start with the `# References` list at the end of this file.** Those links were checked on 2026-12-03 (S53–S63 on 2026-12-05, S64 on 2026-12-18).
 - If you have web access, open the page and confirm it still says what you claim. If a page moved or changed, use the new one and say so.
 - If you cannot open a page, keep the link but mark it `(not re-checked)`.
 - If you have no source for a point, write `no source found`. Never make up a URL.
@@ -66,6 +66,7 @@ Detect the OS. Then ask the user, in one short message, using a multiple-choice 
 - (b) Do they run servers or VPNs on it, or connect to them?
 - (c) May you run the optional network test? It makes one TLS handshake to `pq.cloudflareresearch.com` and one SSH handshake (no login) to `github.com`.
 - (d) May you search the home folder for stray private keys (`--deep`)? It is slower.
+- (e) How many years must the data they send over SSH, VPN or TLS stay secret? Under 10, 10 or more, or not sure.
 
 On an employer-managed machine, almost every fix goes to IT. Your job there is a clean report for IT.
 
@@ -111,7 +112,7 @@ Cover at least:
 
 Judge each item. When you are unsure whether a version supports something, check the source or say you are unsure.
 
-Reference points, checked on 2026-12-03 and 2026-12-05:
+Reference points, checked on 2026-12-03, 2026-12-05 and 2026-12-18:
 
 - **OpenSSH.** 8.5 added the hybrid PQ KEX `sntrup761x25519-sha512@openssh.com`, off by default [S57]. 9.0 made it the default. 9.9 added the name `sntrup761x25519-sha512` and `mlkem768x25519-sha256`. 10.0 made ML-KEM the default and **removed DSA**. 10.1+ warns when a connection does not use PQ KEX (`WarnWeakCrypto`). 10.5 added `mlkem768nistp256-sha256`; it is not in the default list [S61] [S60]. Latest: 10.6p2 (2026-11-05). [S8] [S9]
 - **SSH keys.** The hybrid PQ key type `mldsa44-ed25519` came as an experiment in 10.4 (name `ssh-mldsa44-ed25519@openssh.com`, off by default) [S58]. 10.6 enabled it under a new name, `ssh-mldsa44-ed25519`, without the suffix [S59] [S60]. The collector prints the exact name `ssh -Q key` shows. Suggest it only when both ends run 10.6+ and each server or service accepts it. Otherwise Ed25519 is the safe default. For `-sk` hardware keys, `-b` is ignored, so check the type you get. [S11]
@@ -123,15 +124,16 @@ Reference points, checked on 2026-12-03 and 2026-12-05:
 - **IPsec/IKEv2.** Look for extra ML-KEM key exchanges (RFC 9370, strongSwan 6+). Plain DH/ECDH groups are exposed to harvest now, decrypt later. Microsoft no longer recommends L2TP or PPTP, and is removing them from Windows Server. [S23] [S24] [S25] [S50]
 - **Windows.** ML-KEM and ML-DSA are in the Windows crypto API (CNG) from Windows 11 24H2 [S39]. Hybrid TLS 1.3 groups such as `X25519_MLKEM768` exist in Schannel (Windows' built-in TLS) on 24H2+ and Server 2025 with recent updates. They are **not on by default**: check `Get-TlsEccCurve` [S40]. TLS 1.0/1.1 can still be enabled on in-market versions: check the Schannel registry keys [S41]. Windows 10 support ended on 2025-10-14 [S49].
 - **Symmetric crypto and hashes.** AES-256 and SHA-384/512 are fine. AES-128 is fine for most uses. CNSA 2.0 prefers AES-256. [S5]
-- **Timelines.** NIST IR 8547 (final, 2026-10-27): RSA, ECDSA and EdDSA are deprecated after 2030 and disallowed after 2035. UK NCSC: plan by 2028, priority moves by 2031, finish by 2035. [S4] [S7] Industry moves faster. Google estimates that a quantum attack on 256-bit elliptic curves (ECDLP-256) needs fewer than 1,200 logical qubits, and targets 2029 [S54]. Cloudflare targets full PQ, including SSH authentication, in 2027 [S55]. This is a quantum estimate, not a classical break.
+- **Timelines.** NIST IR 8547 (final, 2026-10-27): RSA, ECDSA and EdDSA are deprecated after 2030 and disallowed after 2035. UK NCSC: plan by 2028, priority moves by 2031, finish by 2035. EU: start by end of 2026, high-risk uses by end of 2030, medium-risk by end of 2035 [S64]. [S4] [S7] Industry moves faster. Google estimates that a quantum attack on 256-bit elliptic curves (ECDLP-256) needs fewer than 1,200 logical qubits, and targets 2029 [S54]. Cloudflare targets full PQ, including SSH authentication, in 2027 [S55]. This is a quantum estimate, not a classical break.
+- **Data lifetime (Mosca's theorem).** Data is at risk today if the years it must stay secret plus the years to migrate exceed the years until a quantum computer exists. The EU roadmap turns this into one line: data secret for 10+ years needs quantum protection by end of 2030 [S64]. Use that line, not your own estimate. Per link, from answer (e): 10+, not sure or no answer → non-PQ key exchange is 🟠. Under 10 → 🟡.
 - **Key sizes.** NIST SP 800-131A Rev 2 requires RSA ≥ 2048 bits. It still allows DSA-2048, so do not call DSA "banned by NIST". Call DSA-1024 weak, and note that OpenSSH 10 no longer accepts DSA. [S36] [S9]
 - **Recent news (only if the user asks).** NSA advisory PP-26-4956, "Immediate Actions to Push Toward Post-Quantum" (2026-12-02), asks for a crypto inventory, TLS 1.3, re-issued certificates and isolation of systems that cannot be upgraded [S1]. A joint ONCD/NSA/CISA statement (2026-12-02) says recent AI math advances are not an immediate threat to current crypto, but the PQ move should go faster [S2]. Recent lattice research found new attacks, but the authors say they are "not practical for the parameter sets of ML-KEM and ML-DSA" [S38]. That is why guidance favors **hybrid** (classical + PQ) and **crypto-agility** (being able to swap algorithms easily). It does not say "skip PQC".
 
 **Severity rubric:**
 
 - 🔴 **CRITICAL** — exploitable today, without quantum computers. Examples: DSA or RSA < 2048 keys; SSHv1; TLS 1.0/1.1 or SSLv3 on an exposed service; private keys with no passphrase *and* loose permissions; unknown `authorized_keys` or root CAs; world-readable credentials; plain-text cloud access keys (root-account keys especially); internet-reachable services with password login; end-of-life OS or crypto library with known CVEs.
-- 🟠 **HIGH** — real exposure that needs a network position, or harvest-now-decrypt-later on sensitive long-lived data. Examples: global `StrictHostKeyChecking no`; global `ForwardAgent yes` together with it; firewall off with services on all interfaces; VPNs or SSH/TLS servers without hybrid PQ KEX; software too old to negotiate PQ (OpenSSH < 8.5, or 8.5–8.9 without manual config; OpenSSL < 3.5 on servers); a server the user runs whose certificate chain uses an ECDSA P-256 CA key [S53]; config that strips PQ algorithms; WireGuard without PSK carrying sensitive traffic.
-- 🟡 **MEDIUM** — quantum-vulnerable *signatures and identities* that need rotation once PQ options exist (RSA/ECDSA/Ed25519 keys, certificates, GPG keys). Also: unencrypted private keys with correct permissions; loose permissions inside a protected (700) folder; expired user-trusted CAs; SHA-1 certificate signatures.
+- 🟠 **HIGH** — real exposure that needs a network position, or harvest-now-decrypt-later on long-lived data (see "Data lifetime"). Examples: global `StrictHostKeyChecking no`; global `ForwardAgent yes` together with it; firewall off with services on all interfaces; VPNs or SSH/TLS servers without hybrid PQ KEX; software too old to negotiate PQ (OpenSSH < 8.5, or 8.5–8.9 without manual config; OpenSSL < 3.5 on servers); a server the user runs whose certificate chain uses an ECDSA P-256 CA key [S53]; config that strips PQ algorithms; WireGuard without PSK carrying sensitive traffic. Key-exchange examples are 🟠 only under the "Data lifetime" rule.
+- 🟡 **MEDIUM** — quantum-vulnerable *signatures and identities* that need rotation once PQ options exist (RSA/ECDSA/Ed25519 keys, certificates, GPG keys). Also: unencrypted private keys with correct permissions; loose permissions inside a protected (700) folder; expired user-trusted CAs; SHA-1 certificate signatures; non-PQ key exchange for data that must stay secret under 10 years.
 - 🟢 **LOW / INFO** — hygiene, and things already in good shape. **Always say what is good.**
 
 ### Step 3 — Report
@@ -146,7 +148,7 @@ The real risk is secrets on disk: 37 keys without a passphrase and 3 plain-text 
 Count: 🔴 2 · 🟠 3 · 🟡 4 · 🟢 5. **Most important:** delete the plain-text cloud access keys and get them rotated.
 ```
 
-**2. Findings table.** One row per finding. Sort by severity (🔴 first, 🟢 last), then by impact.
+**2. Findings table.** One row per finding. Sort by severity (🔴 first, 🟢 last), then by impact, then by ease (quick, easy-to-undo fixes first). Ease never changes a row's severity.
 
 ```
 | # | Sev | Area | Finding | Why it matters | Fix | Who | Source |
@@ -204,7 +206,7 @@ For each item owned by IT, Vendor or a client, draft a short message the user ca
 - the evidence (redacted: no secrets, no full hostnames unless the user agrees),
 - the risk,
 - the requested action,
-- a reference to NSA advisory PP-26-4956 (2026-12-02) and CNSA 2.0 [S1] [S5].
+- a reference to NSA advisory PP-26-4956 (2026-12-02) and CNSA 2.0 [S1] [S5]; in the EU, also the EU roadmap [S64].
 
 Finish with:
 
@@ -216,7 +218,7 @@ Finish with:
 
 # References
 
-Checked on 2026-12-03. S53–S63 checked on 2026-12-05. nsa.gov and media.defense.gov often block automated fetches. If you cannot open them, mark them `(not re-checked)`.
+Checked on 2026-12-03. S53–S63 checked on 2026-12-05. S64 checked on 2026-12-18. nsa.gov and media.defense.gov often block automated fetches. If you cannot open them, mark them `(not re-checked)`.
 
 **Policy, standards and timelines**
 
@@ -230,6 +232,7 @@ Checked on 2026-12-03. S53–S63 checked on 2026-12-05. nsa.gov and media.defens
 - [S36] NIST — SP 800-131A Rev 2 *Transitioning the use of cryptographic algorithms and key lengths* — https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf
 - [S37] NIST — SP 800-57 Part 1 Rev 5 *Recommendation for key management* — https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final
 - [S38] Anthropic — lattice research papers (README: attacks "not practical" for ML-KEM/ML-DSA parameters) — https://github.com/anthropics/formal-math/blob/main/lattices/README.md
+- [S64] EU NIS Cooperation Group — *A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography* (2025-06-23) — https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography
 
 **SSH**
 

@@ -9,6 +9,21 @@ Both collectors print it on their first line, so a saved inventory shows which v
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- Step 0 asks one more question: how many years the data sent over SSH, VPN or TLS must stay secret.
+- "Data lifetime" reference point, after Mosca's theorem. Per link, 10 years or more, "not sure" or no answer: a key exchange that is not post-quantum is 🟠. Under 10 years: 🟡. The rubric's 🟠 key-exchange examples follow this rule. The 10-year line comes from the EU roadmap.
+- EU timeline: start by the end of 2026, high-risk uses by the end of 2030, medium-risk by the end of 2035. New source [S64], the NIS Cooperation Group roadmap. The hand-off cites it for EU organizations.
+- `tests/check-agents-md.sh`: offline checks. `AGENTS.md` stays under 32 KiB. Every cited source is defined once. The example report uses the same URLs. The plugin, both collectors and this changelog show the same version.
+- `tests/check-facts.sh`: a maintainer check before a release. It compares the "Latest:" OpenSSH and OpenSSL versions in `AGENTS.md` with the upstream pages. It reports only, and checks version facts, never judgments.
+
+### Changed
+
+- Findings table: rows with the same severity and impact are sorted by ease, quick fixes first. Ease never changes a row's severity.
+- Severity rubric: 🟠 harvest-now-decrypt-later points to the "Data lifetime" rule instead of "sensitive long-lived data".
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
@@ -71,7 +86,8 @@ First public release.
 - There is no CI.
 - Username redaction can also hide parts of plain words that contain the username.
 
-[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/include/pqc-doctor/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/include/pqc-doctor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/include/pqc-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/include/pqc-doctor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/include/pqc-doctor/releases/tag/v0.1.0
