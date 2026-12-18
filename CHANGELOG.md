@@ -14,7 +14,7 @@ Both collectors print it on their first line, so a saved inventory shows which v
 ### Added
 
 - Step 0 asks one more question: how many years the data sent over SSH, VPN or TLS must stay secret.
-- "Data lifetime" reference point, after Mosca's theorem. 10 years or more, or "not sure": a key exchange that is not post-quantum is 🟠. Under 10 years: 🟡. The 10-year line comes from the EU roadmap.
+- "Data lifetime" reference point, after Mosca's theorem. Per link, 10 years or more, "not sure" or no answer: a key exchange that is not post-quantum is 🟠. Under 10 years: 🟡. The rubric's 🟠 key-exchange examples follow this rule. The 10-year line comes from the EU roadmap.
 - EU timeline: start by the end of 2026, high-risk uses by the end of 2030, medium-risk by the end of 2035. New source [S64], the NIS Cooperation Group roadmap. The hand-off cites it for EU organizations.
 - `tests/check-agents-md.sh`: offline checks. `AGENTS.md` stays under 32 KiB. Every cited source is defined once. The example report uses the same URLs. The plugin, both collectors and this changelog show the same version.
 - `tests/check-facts.sh`: a maintainer check before a release. It compares the "Latest:" OpenSSH and OpenSSL versions in `AGENTS.md` with the upstream pages. It reports only, and checks version facts, never judgments.
